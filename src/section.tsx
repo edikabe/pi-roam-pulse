@@ -1,0 +1,89 @@
+import { Button, SideNavigation } from "@earendil-works/elanor-react";
+import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { ErrorLine, KeyboardArrowDownIcon, useAction, useMessages, useSelection } from "@earendil-works/pi-roam/v1/web";
+import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
+import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
+import { useState } from "react";
+import type { groups } from "./activity.ts";
+import { layout, shownGroups } from "./layout.ts";
+import { messages } from "./messages.ts";
+import { pulsePlugin as pulse } from "./plugin.ts";
+import { groupState, showEmpty } from "./preference.ts";
+import { countLabel, shortcut } from "./rows.ts";
+import styles from "./section.module.css";
+
+const screen = pulse.id("sidebar");
+function Section({ root, model, group }: { root: WorkspaceId; model: RailModel; group: (typeof groups)[number] }) {
+	const [keepEmpty] = usePreference(showEmpty);
+
+	const list = useSelection(group.selection, { workspace: root, screen });
+	if (list.kind === "failed") return <ErrorLine text={list.error} />;
+	if (list.kind !== "ready") return null;
+	const state = groupState(list.rows.length, keepEmpty);
+	if (state === "hidden") return null;
+	// Reset a manual fold only when a new batch arrives after an empty list.
+	return <Group key={state} list={list} model={model} group={group} />;
+}
+type List = ReturnType<typeof useSelection<WorkspaceId>>;
+function Group({
+	list,
+	model,
+	group,
+}: {
+	list: Extract<List, { kind: "ready" }>;
+	model: RailModel;
+	group: (typeof groups)[number];
+}) {
+	const { t, locale } = useMessages(messages);
+	const action = useAction();
+	const [expanded, setOpen] = useState(true);
+	const empty = list.rows.length === 0;
+	const open = !empty && expanded;
+	const label = t(group.status);
+	return (
+		<SideNavigation.Root className={styles.group} data-pulse={group.status} aria-label={label}>
+			<Button
+				className={styles.toggle}
+				hierarchy="tertiary"
+				aria-expanded={open}
+				aria-disabled={empty}
+				tabIndex={empty ? -1 : 0}
+				onClick={empty ? undefined : () => setOpen(!open)}
+			>
+				<span aria-hidden className={styles.arrow}>
+					<KeyboardArrowDownIcon />
+				</span>
+				<span data-pulse-label="">{label}</span>
+				<span className={styles.count}>{countLabel(list.rows.length, list.moreAfter, locale)}</span>
+			</Button>
+			{open && (
+				<>
+					<SideNavigation.List className={styles.items}>
+						{list.rows.map((row) => (
+							<SideNavigation.Item key={row.row} data-pulse-row={row.row}>
+								<RailRowView model={model} row={shortcut(row)} />
+							</SideNavigation.Item>
+						))}
+					</SideNavigation.List>
+					{list.moreAfter && (
+						<Button hierarchy="tertiary" pending={action.pending} onClick={() => action.run(list.more)}>
+							{t("more")}
+						</Button>
+					)}
+					<ErrorLine text={action.error} />
+				</>
+			)}
+		</SideNavigation.Root>
+	);
+}
+
+export function Panel({ root, model }: { root: WorkspaceId; model: RailModel }) {
+	const [settings] = usePreference(layout);
+	return (
+		<div data-pulse-panel="" className={styles.panel}>
+			{shownGroups(settings).map((group) => (
+				<Section key={`${root}:${group.status}`} root={root} model={model} group={group} />
+			))}
+		</div>
+	);
+}

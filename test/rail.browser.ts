@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { after, before, test } from "node:test";
+import {
+	BACKGROUND_CONTEXT as ctx,
+	type SessionId,
+	sessionOf,
+	until,
+	uuidv7,
+	Workspace,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { AgentConversation, ReadAt, ROOT_MAIN, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	BROWSER_SKIP,
+	callAnswer,
+	DESKTOP,
+	ids,
+	type OpenedPage,
+	openPage,
+	owner,
+	TEST_MODEL_PROVIDER,
+	testModelProvider,
+	within,
+} from "@earendil-works/pi-roam/v1/testing";
+
+// Keep the Pi Roam host outside the tested source tree, as in a local folder install.
+// Chord refuses published contracts from a node_modules inside the plugin under test.
+let staged: string;
+const plugins = [TEST_MODEL_PROVIDER];
+before(async () => {
+	staged = await mkdtemp(join(tmpdir(), "pulse-page-"));
+	const sources = [join(import.meta.dirname, "..")];
+	if (process.env.PULSE_TUNING) sources.push(process.env.PULSE_TUNING);
+	for (const source of sources) {
+		const dest = join(staged, basename(source));
+		await cp(source, dest, {
+			recursive: true,
+			filter: (path) => !["node_modules", ".git", "test"].includes(basename(path)),
+		});
+		plugins.push(dest);
+	}
+});
+after(async () => {
+	if (staged) await rm(staged, { recursive: true, force: true });
+});
+async function submit(page: OpenedPage, session: SessionId) {
+	const client = await page.server.client(page.as, ctx);
+	await client.root(async (root) => {
+		const feed = await root.get(AgentConversation, { session, conversation: ROOT_MAIN });
+		await withTicks(feed, "send")!.submit(
+			{ parts: ["Inspect the toolbar."], whenBusy: "steer", requestId: uuidv7() },
+			root,
+		);
+	}, ctx);
+}
+
+async function preference(page: OpenedPage, key: "language" | "theme", value: string) {
+	const client = await page.server.client(page.as, ctx);
+	await client.root(
+		async (root) => (await root.get(MyPreferences, { key: `pi.chrome.${key}` })).set({ version: 1, value }, root),
+		ctx,
+	);
+}
+test("Native session shortcuts: activity, language, fold, read", { skip: BROWSER_SKIP }, async () => {
+	const page = await openPage({ plugins, as: owner, viewport: DESKTOP }, ctx);
+	const b = page.browser;
+	try {
+		const pi = await page.server.host.root(async (root) => (await root.get(Things, {})).pi({}, root), ctx);
+		const provider = await testModelProvider(
+			page.server,
+			{
+				workspace: pi,
+				by: page.as,
+				script: ["Initial answer", callAnswer("bash", { command: "sleep 2" }), "Next answer", "Third answer"],
+			},
+			ctx,
+		);
+		const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+		const make = (name: string) =>
+			page.server.host.root(
+				async (root) =>
+					sessionOf(
+						(
+							await makeWorkspace(
+								await root.get(Things, {}),
+								SessionWorkspace,
+								{ workspace: pi, name, input: { model }, by: { kind: "person", person: page.as.person } },
+								root,
+							)
+						).workspace,
+					),
+				ctx,
+			);
+		const session = await make("Pulse test");
+		const other = await make("Other");
+		await preference(page, "language", "en");
+		await page.open(`/at/w/${session}?app=pi.coding.app`);
+		await submit(page, session);
+		await b.wait(`document.body.innerText.includes('Initial answer')`);
+		// An empty unread list also means no read mark yet. Do not navigate away until Pi acknowledges it.
+		const client = await page.server.client(page.as, ctx);
+		await client.root(async (root) => {
+			const parent = await root.get(Workspace, { workspace: pi });
+			await until(
+				parent.children,
+				({ rows }) => {
+					const presence = rows.find((row) => row.workspace === session)?.presence;
+					if (presence?.kind !== "present") return false;
+					const read = presence.marks[ReadAt.name],
+						answered = presence.summary?.answeredAt;
+					return typeof read === "number" && typeof answered === "number" && read >= answered;
+				},
+				within("first answer marked read", root),
+			);
+		}, ctx);
+		await b.wait(
+			`document.querySelectorAll('[data-pulse]').length===3 && !document.querySelector('[data-pulse-row]')`,
+		);
+		await b.wait(`!!document.querySelector('[data-coding-row]:not([aria-current=page])')`);
+		assert.equal(
+			await b.evaluate(`(()=>{
+const native=getComputedStyle(document.querySelector('[data-coding-row]:not([aria-current=page])'));
+const headers=Array.from(document.querySelectorAll('[data-pulse-panel] [data-pulse] button'));
+return headers.length===3 && headers.every(e=>getComputedStyle(e).font===native.font && e.getBoundingClientRect().height<=30 && e.getAttribute('aria-expanded')==='false' && e.getAttribute('aria-disabled')==='true');
+})()`),
+			true,
+		);
+		await page.open(`/at/w/${other}?app=pi.coding.app`);
+		await b.wait(`document.body.innerText.includes('Pulse test')`);
+		await submit(page, session);
+		await b.wait(`document.querySelector('[data-pulse=working]')?.innerText.includes('Pulse test')`);
+		await b.wait(`document.querySelector('[data-pulse=unread] [data-pulse-row]')?.innerText.includes('Pulse test')`);
+		assert.equal(
+			await b.evaluate(`(()=>{
+const group=document.querySelector('[data-pulse=unread]');
+const panel=group.closest('[data-pulse-panel]');
+const bounds=selector=>group.querySelector(selector).getBoundingClientRect();
+const gap=bounds('[data-pulse-row]').top-bounds('button').bottom;
+const indent=bounds('[data-pulse-row] a').left-bounds('[data-pulse-label]').left;
+return Math.abs(gap)<1 && indent>=8 && getComputedStyle(panel).borderTopWidth==='0px' && getComputedStyle(panel,'::after').height==='1px';
+})()`),
+			true,
+			"Rows sit directly under their heading with a visible indent and only a bottom separator",
+		);
+		if (process.env.PULSE_TUNING)
+			await b.wait(
+				`document.querySelector('[data-tuning-dock]')?.getBoundingClientRect().bottom <= document.querySelector('[data-pulse=unread]').getBoundingClientRect().top`,
+			);
+		await preference(page, "language", "fr");
+		await b.wait(`document.querySelector('[data-pulse=unread]')?.innerText.includes('Réponses à lire')`);
+		await b.click("[data-pulse=unread] button[aria-expanded=true]");
+		await b.wait(`!document.querySelector('[data-pulse-row]')`);
+		await b.click("[data-pulse=unread] button[aria-expanded=false]");
+		await b.click(`[data-pulse-row="${session}"] a`);
+		await b.wait(
+			`document.body.innerText.includes('Next answer') && document.querySelectorAll('[data-pulse] button[aria-expanded=false]').length===3 && !document.querySelector('[data-pulse-row]')`,
+		);
+		await page.open("/?app=pi.coding.app&modal=pi.chrome.me/pulse");
+		await b.wait(`document.body.innerText.includes('Afficher les sections vides')`);
+		await preference(page, "language", "en");
+		await b.wait(`document.body.innerText.includes('Show empty sections')`);
+		const sidebar = `Array.from(document.querySelectorAll('[data-pulse]'),e=>e.dataset.pulse).join(',')`;
+		await b.click('[data-pulse-setting=working] [data-pulse-move="-1"]');
+		await b.wait(`${sidebar}==='working,unread,failed'`);
+		await b.click("[data-pulse-enable=failed]");
+		await b.wait(`${sidebar}==='working,unread'`);
+		await page.open("/?app=pi.coding.app&modal=pi.chrome.me/pulse");
+		await b.wait(`${sidebar}==='working,unread' && !!document.querySelector('[data-pulse-empty]')`);
+		await b.click("[data-pulse-empty]");
+		await b.wait(`!document.querySelector('[data-pulse]')`);
+		await page.open(`/at/w/${other}?app=pi.coding.app`);
+		await b.wait(`document.body.innerText.includes('Pulse test')`);
+		await submit(page, session);
+		await b.wait(
+			`document.querySelector('[data-pulse=unread] [data-pulse-row]') && document.querySelectorAll('[data-pulse]').length===1`,
+		);
+	} catch (e) {
+		console.error(await b.evaluate("document.body.innerText.slice(0,800)"));
+		throw e;
+	} finally {
+		await page.close(ctx);
+	}
+});

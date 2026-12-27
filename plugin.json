@@ -1,0 +1,8 @@
+{
+	"name": "edikabe.pulse",
+	"version": "0.1.0",
+	"title": "Pulse",
+	"icon": "monitoring",
+	"description": "Track running sessions, unread answers and errors in the Coding sidebar.",
+	"requires": ["pi.coding", "pi.sessions", "pi.preferences"]
+}
