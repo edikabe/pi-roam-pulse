@@ -76,7 +76,13 @@ test("Native session shortcuts: activity, language, fold, read", { skip: BROWSER
 			{
 				workspace: pi,
 				by: page.as,
-				script: ["Initial answer", callAnswer("bash", { command: "sleep 2" }), "Next answer", "Third answer"],
+				script: [
+					`Initial answer${"\n\nEarlier paragraph.".repeat(55)}`,
+					callAnswer("bash", { command: "sleep 2" }),
+					"Next answer",
+					"Before reload",
+					"Third answer",
+				],
 			},
 			ctx,
 		);
@@ -156,21 +162,92 @@ return Math.abs(gap)<1 && indent>=8 && getComputedStyle(panel).borderTopWidth===
 		await b.click("[data-pulse=unread] button[aria-expanded=true]");
 		await b.wait(`!document.querySelector('[data-pulse-row]')`);
 		await b.click("[data-pulse=unread] button[aria-expanded=false]");
-		await b.click(`[data-pulse-row="${session}"] a`);
+		const shortcut = `[data-pulse-row="${session}"] a`;
+		await b.click(shortcut);
+		await b.wait(
+			`document.body.innerText.includes('Next answer') && !!document.querySelector('[data-coding-session="${session}"] [data-transcript-answer=final] time')`,
+		);
+		// Do not mistake a slow native read for a retained shortcut.
+		await b.wait(`document.querySelectorAll('[data-transcript-answer=final] time').length===2`);
+		const latest = await b.evaluate(
+			`Date.parse(Array.from(document.querySelectorAll('[data-transcript-answer=final] time')).at(-1)?.dateTime)`,
+		);
+		await client.root(async (root) => {
+			const parent = await root.get(Workspace, { workspace: pi });
+			await until(
+				parent.children,
+				({ rows }) => {
+					const p = rows.find((r) => r.workspace === session)?.presence;
+					return p?.kind === "present" && p.marks[ReadAt.name] === latest && p.summary?.answeredAt === latest;
+				},
+				within("native read while Pulse retains the shortcut", root),
+			);
+		}, ctx);
+		await b.click(`[data-coding-row="${other}"]`);
+		await b.wait(`!!document.querySelector('[data-coding-session="${other}"]')`);
+		await new Promise((resolve) => setTimeout(resolve, 3200));
+		assert.equal(await b.evaluate(`document.querySelectorAll('${shortcut}').length`), 1);
+		await b.click(shortcut);
+		await b.wait(`document.body.innerText.includes('Next answer')`);
+		// Use a real background tab rather than overriding document.hidden.
+		await b.call("Emulation.setFocusEmulationEnabled", { enabled: false });
+		const tab = await b.callBrowser("Target.createTarget", { browserContextId: b.context, url: "about:blank" });
+		assert.ok(tab && typeof tab === "object" && "targetId" in tab);
+		try {
+			await b.callBrowser("Target.activateTarget", { targetId: tab.targetId });
+			await b.wait("document.hidden");
+			await new Promise((resolve) => setTimeout(resolve, 3200));
+			assert.equal(await b.evaluate(`document.querySelectorAll('${shortcut}').length`), 1);
+		} finally {
+			await b.callBrowser("Target.closeTarget", { targetId: tab.targetId });
+			await b.call("Page.bringToFront");
+			await b.call("Emulation.setFocusEmulationEnabled", { enabled: true });
+		}
+		await b.wait("!document.hidden");
+		const last = `Array.from(document.querySelectorAll('[data-transcript-answer=final]')).at(-1)`;
+		await b.evaluate(`document.querySelector('[data-transcript-answer=final]').scrollIntoView({block:'start'})`);
+		await b.wait(`${last}.getBoundingClientRect().top>innerHeight`);
+		await new Promise((resolve) => setTimeout(resolve, 3200));
+		assert.equal(await b.evaluate(`document.querySelectorAll('${shortcut}').length`), 1);
+		await b.evaluate(`${last}.scrollIntoView({block:'center'})`);
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		assert.equal(await b.evaluate(`document.querySelectorAll('${shortcut}').length`), 1);
 		await b.wait(
 			`document.body.innerText.includes('Next answer') && document.querySelectorAll('[data-pulse] button[aria-expanded=false]').length===3 && !document.querySelector('[data-pulse-row]')`,
 		);
+		// A retained shortcut is not restored after a page reload.
+		await b.click(`[data-coding-row="${other}"]`);
+		await b.wait(`!!document.querySelector('[data-coding-session="${other}"]')`);
+		await submit(page, session);
+		await b.wait(`!!document.querySelector('${shortcut}')`);
+		await b.click(shortcut);
+		await b.wait(`document.body.innerText.includes('Before reload')`);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		await b.click(`[data-coding-row="${other}"]`);
+		await b.wait(`!!document.querySelector('[data-coding-session="${other}"]')`);
+		assert.equal(await b.evaluate(`document.querySelectorAll('${shortcut}').length`), 1);
+		await b.reload();
+		await b.wait(`document.querySelectorAll('[data-pulse]').length===3 && !document.querySelector('${shortcut}')`);
 		await page.open("/?app=pi.coding.app&modal=pi.chrome.me/pulse");
 		await b.wait(`document.body.innerText.includes('Afficher les sections vides')`);
+		await b.wait(
+			`document.body.innerText.includes('Délai de lecture') && document.querySelector('[data-pulse-delay]').value==='3'`,
+		);
 		await preference(page, "language", "en");
-		await b.wait(`document.body.innerText.includes('Show empty sections')`);
+		await b.wait(`document.body.innerText.includes('Reading delay')`);
+		await b.evaluate(
+			`(()=>{const s=document.querySelector('[data-pulse-delay]');s.value='0';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`,
+		);
+		await b.wait(`document.querySelector('[data-pulse-delay]').value==='0'`);
 		const sidebar = `Array.from(document.querySelectorAll('[data-pulse]'),e=>e.dataset.pulse).join(',')`;
 		await b.click('[data-pulse-setting=working] [data-pulse-move="-1"]');
 		await b.wait(`${sidebar}==='working,unread,failed'`);
 		await b.click("[data-pulse-enable=failed]");
 		await b.wait(`${sidebar}==='working,unread'`);
 		await page.open("/?app=pi.coding.app&modal=pi.chrome.me/pulse");
-		await b.wait(`${sidebar}==='working,unread' && !!document.querySelector('[data-pulse-empty]')`);
+		await b.wait(
+			`${sidebar}==='working,unread' && !!document.querySelector('[data-pulse-empty]') && document.querySelector('[data-pulse-delay]').value==='0'`,
+		);
 		await b.click("[data-pulse-empty]");
 		await b.wait(`!document.querySelector('[data-pulse]')`);
 		await page.open(`/at/w/${other}?app=pi.coding.app`);
@@ -179,6 +256,8 @@ return Math.abs(gap)<1 && indent>=8 && getComputedStyle(panel).borderTopWidth===
 		await b.wait(
 			`document.querySelector('[data-pulse=unread] [data-pulse-row]') && document.querySelectorAll('[data-pulse]').length===1`,
 		);
+		await b.click(shortcut);
+		await b.wait(`document.body.innerText.includes('Third answer') && !document.querySelector('[data-pulse-row]')`);
 	} catch (e) {
 		console.error(await b.evaluate("document.body.innerText.slice(0,800)"));
 		throw e;

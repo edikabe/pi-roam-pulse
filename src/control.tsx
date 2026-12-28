@@ -13,9 +13,13 @@ import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import styles from "./control.module.css";
 import { type Layout, layout, move, ordered, toggle } from "./layout.ts";
 import { messages } from "./messages.ts";
-import { showEmpty } from "./preference.ts";
+import { delay, showEmpty } from "./preference.ts";
+
+const choices = Array.from({ length: 31 }, (_, i) => i);
 export function Settings() {
-	const { t } = useMessages(messages);
+	const { t, locale } = useMessages(messages);
+	const [seconds, saveDelay] = usePreference(delay);
+	const unit = new Intl.NumberFormat(locale, { style: "unit", unit: "second" });
 	const [checked, set] = usePreference(showEmpty);
 	const [value, save] = usePreference(layout);
 	const action = useAction();
@@ -33,6 +37,25 @@ export function Settings() {
 					onChange={(next) => action.run((ctx) => set(next, ctx))}
 				/>
 			</RowList>
+			<label className={styles.row}>
+				{t("delay")}
+				<select
+					data-pulse-delay=""
+					value={seconds}
+					disabled={action.pending}
+					onChange={(event) => {
+						const n = Number(event.currentTarget.value);
+						action.run((ctx) => saveDelay(n, ctx));
+					}}
+				>
+					{choices.map((i) => (
+						<option key={i} value={i}>
+							{i === 0 ? t("immediate") : unit.format(i)}
+						</option>
+					))}
+				</select>
+			</label>
+			<small>{t("scope")}</small>
 			<RowHeading>{t("sections")}</RowHeading>
 			<RowList>
 				{order.map((status, i) => (

@@ -2,6 +2,9 @@ import type { Status } from "./activity.ts";
 import { pulsePlugin as pulse } from "./plugin.ts";
 export const labels = {
 	en: {
+		delay: "Reading delay",
+		immediate: "Immediate",
+		scope: "For answers opened from Pulse. Reminders last until this sidebar closes or the page reloads. Pi marks answers read immediately.",
 		display: "Display",
 		sections: "Sections",
 		up: "Move up",
@@ -14,6 +17,9 @@ export const labels = {
 		more: "Show more",
 	},
 	fr: {
+		delay: "Délai de lecture",
+		immediate: "Immédiat",
+		scope: "Pour les réponses ouvertes depuis Pulse. Les rappels disparaissent à la fermeture du panneau ou au rechargement. Pi marque les réponses comme lues immédiatement.",
 		display: "Affichage",
 		sections: "Rubriques",
 		up: "Monter",
@@ -27,6 +33,9 @@ export const labels = {
 	},
 } satisfies Record<
 	"en" | "fr",
-	Record<Status | "display" | "sections" | "up" | "down" | "more" | "title" | "empty", string>
+	Record<
+		Status | "delay" | "immediate" | "scope" | "display" | "sections" | "up" | "down" | "more" | "title" | "empty",
+		string
+	>
 >;
 export const messages = pulse.messages(labels);

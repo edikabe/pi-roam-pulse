@@ -20,9 +20,11 @@ Ouvre Coding. Pulse apparaît au-dessus des sessions épinglées, sous le Dock s
 
 | Rubrique | Quand la session apparaît | Quand elle disparaît |
 | --- | --- | --- |
-| **Réponses à lire** | Pi signale une nouvelle réponse non lue pour toi. | La réponse s’affiche à l’écran, que tu aies ouvert la session depuis Pulse ou depuis son dossier. |
+| **Réponses à lire** | Pi signale une nouvelle réponse non lue pour toi. | Après le délai de lecture depuis Pulse, dès l’affichage sinon. |
 | **En réflexion** | Un agent commence à travailler. | L’agent termine. Ouvrir la session ne l’interrompt pas et ne masque pas le raccourci. |
 | **En erreur** | Pi signale un échec. | Pi cesse de signaler l’erreur, par exemple lors d’une nouvelle tentative. Consulter l’erreur ne suffit pas. |
+
+**Délai de lecture.** Dans les préférences de Pulse, choisis Immédiat ou de 1 à 30 secondes (3 par défaut). Ouvre un raccourci de « Réponses à lire » dans cet onglet. La dernière réponse terminée doit rester visible sans interruption. Changer de session, faire défiler la réponse hors de l’écran ou masquer l’onglet remet le compteur à zéro. Pi marque toujours la réponse comme lue immédiatement. Seul le réglage est synchronisé : les rappels sont temporaires et disparaissent si le panneau est démonté ou la page rechargée. Choisis Immédiat pour effacer les rappels si un horodatage manque.
 
 Clique sur un raccourci pour ouvrir la session d’origine. Pulse utilise les permissions et les marques de lecture de Pi, sans créer de boîte de réception séparée. Il liste uniquement les sessions auxquelles tu as accès sous la racine de la barre latérale, par activité décroissante. Une session n’apparaît que dans une rubrique à la fois.
 

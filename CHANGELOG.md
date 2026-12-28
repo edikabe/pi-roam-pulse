@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0] - 2026-12-28
+
+- Keep an unread shortcut after an accidental click until the finished answer stays visible for three continuous seconds. Leaving the session, scrolling the answer out of view or hiding the tab resets the timer.
+- Choose Immediate or 1–30 seconds in Pulse preferences (English and French). The new preference defaults to three seconds without changing existing settings.
+- Reminders only apply to same-tab openings from Pulse. They are local to the current sidebar, not synced or restored after reload. Native Pi read marks are unchanged.
+
 ## [0.1.0] - 2026-12-28
 
 - Track unread answers, running sessions and failures in the Coding sidebar without moving sessions.
