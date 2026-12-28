@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-28
+
+- Keep the Pulse reminder when opening a listed unread session from the Coding tree in the same tab, not just from Pulse. Native read marks remain immediate.
+
 ## [0.2.0] - 2026-12-28
 
 - Keep an unread shortcut after an accidental click until the finished answer stays visible for three continuous seconds. Leaving the session, scrolling the answer out of view or hiding the tab resets the timer.

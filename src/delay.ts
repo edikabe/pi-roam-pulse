@@ -21,3 +21,17 @@ export function continuous(
 		} else if (timer === undefined) timer = clock.setTimeout(done, seconds * 1000);
 	};
 }
+
+export function sameTab(
+	event: Pick<MouseEvent, "button" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">,
+	target: string,
+) {
+	return (
+		event.button === 0 &&
+		!event.ctrlKey &&
+		!event.metaKey &&
+		!event.altKey &&
+		!event.shiftKey &&
+		(!target || target.toLowerCase() === "_self")
+	);
+}

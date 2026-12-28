@@ -9,7 +9,9 @@
 
 ## In progress
 
-No active implementation. The next suggested investigation is listed below.
+### v0.2.1 — Direct session clicks (release candidate)
+
+- [x] Keep loaded unread shortcuts when opening their session directly in the Coding tree. Verify both entry points with and without Tuning.
 
 ### Reading delay — completed checks
 

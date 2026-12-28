@@ -1,7 +1,7 @@
 import type { SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useEffect, useState } from "react";
-import { keepReminder, matches, usableTime } from "./delay.ts";
+import { keepReminder, matches, sameTab, usableTime } from "./delay.ts";
 import { track } from "./visibility.ts";
 
 type Row = SelectionRow<WorkspaceId>;
@@ -29,15 +29,24 @@ export function useReminders(rows: readonly Row[], seconds: number) {
 	useEffect(() => {
 		if (!seconds) set([]);
 	}, [seconds]);
-	const remember = (row: Row) => {
-		const at = row.summary?.answeredAt;
-		if (!seconds || !usableTime(at)) return;
-		set((old) => (old.some((r) => r.row === row.row) ? old : [row, ...old]));
-	};
+	// Pulse and the native tree both render RailRowView. Capture before navigation
+	// removes the answer from Pi's unread selection, without handling the navigation.
+	useEffect(() => {
+		if (!seconds || !rows.length) return;
+		const capture = (event: MouseEvent) => {
+			if (!(event.target instanceof Element)) return;
+			const link = event.target.closest<HTMLAnchorElement>("a[data-coding-row]");
+			if (!link || !sameTab(event, link.target)) return;
+			const row = rows.find((candidate) => candidate.row === link.dataset.codingRow);
+			if (!row || !usableTime(row.summary?.answeredAt)) return;
+			set((old) => (old.some((r) => r.row === row.row) ? old : [row, ...old]));
+		};
+		document.addEventListener("click", capture, true);
+		return () => document.removeEventListener("click", capture, true);
+	}, [rows, seconds]);
 	const extra = seconds ? pending.filter((r) => !rows.some((n) => n.row === r.row)) : [];
 	return {
 		items: [...extra, ...rows],
-		remember,
 		watch: seconds ? pending.map((row) => <Watch key={row.row} row={row} seconds={seconds} remove={remove} />) : null,
 	};
 }

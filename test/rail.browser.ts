@@ -163,7 +163,7 @@ return Math.abs(gap)<1 && indent>=8 && getComputedStyle(panel).borderTopWidth===
 		await b.wait(`!document.querySelector('[data-pulse-row]')`);
 		await b.click("[data-pulse=unread] button[aria-expanded=false]");
 		const shortcut = `[data-pulse-row="${session}"] a`;
-		await b.click(shortcut);
+		await b.click(`[data-coding-row="${session}"]:not([data-pulse-row] *)`);
 		await b.wait(
 			`document.body.innerText.includes('Next answer') && !!document.querySelector('[data-coding-session="${session}"] [data-transcript-answer=final] time')`,
 		);
@@ -183,6 +183,8 @@ return Math.abs(gap)<1 && indent>=8 && getComputedStyle(panel).borderTopWidth===
 				within("native read while Pulse retains the shortcut", root),
 			);
 		}, ctx);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		assert.equal(await b.evaluate(`document.querySelectorAll('${shortcut}').length`), 1);
 		await b.click(`[data-coding-row="${other}"]`);
 		await b.wait(`!!document.querySelector('[data-coding-session="${other}"]')`);
 		await new Promise((resolve) => setTimeout(resolve, 3200));

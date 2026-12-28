@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { continuous, keepReminder, matches, usableTime } from "../src/delay.ts";
+import { continuous, keepReminder, matches, sameTab, usableTime } from "../src/delay.ts";
 import { delay } from "../src/preference.ts";
 
 test("delay counts continuous visibility only; repeated observations do not postpone it", (t) => {
@@ -48,4 +48,11 @@ test("missing or invalid timestamps never arm a reminder", () => {
 	for (const time of [undefined, null, "42", 0, -1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER])
 		assert.ok(!usableTime(time));
 	assert.ok(usableTime(123456789));
+});
+test("only unmodified primary clicks in this tab arm reminders", () => {
+	const click = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+	for (const target of ["", "_self", "_SELF"]) assert.ok(sameTab(click, target));
+	for (const target of ["_blank", "other"]) assert.ok(!sameTab(click, target));
+	for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) assert.ok(!sameTab({ ...click, [key]: true }, ""));
+	for (const button of [1, 2]) assert.ok(!sameTab({ ...click, button }, ""));
 });

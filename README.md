@@ -20,11 +20,11 @@ Open Coding. Pulse appears above pinned sessions, below the Dock if you use [Tun
 
 | Section | When a session appears | When it leaves |
 | --- | --- | --- |
-| **Unread answers** | Pi marks a new answer as unread for you. | After the reading delay when opened from Pulse; immediately on display otherwise. |
+| **Unread answers** | Pi marks a new answer as unread for you. | After the reading delay for same-tab clicks from Pulse or the session tree; immediately on display otherwise. |
 | **Working** | An agent starts working. | The run ends. Opening the session does not stop or hide it. |
 | **Errors** | Pi reports a failed run. | Pi clears the failure, for example when you retry. Reading the error alone does not clear it. |
 
-**Reading delay.** In Pulse preferences, choose Immediate or 1–30 seconds (default: 3). Open an unread shortcut in this tab. The latest finished answer must stay in view continuously; switching sessions, scrolling it out of view or hiding the tab resets the timer. Pi still marks the answer read immediately. Only the preference syncs: reminders are temporary, do not follow you across devices, and disappear when the sidebar unmounts or you reload. Choose Immediate to clear reminders if a timestamp is unavailable.
+**Reading delay.** In Pulse preferences, choose Immediate or 1–30 seconds (default: 3). Open a session listed in Unread answers from Pulse or the session tree in this tab. The latest finished answer must stay in view continuously; switching sessions, scrolling it out of view or hiding the tab resets the timer. Pi still marks the answer read immediately. Only the preference syncs: reminders are temporary, do not follow you across devices, and disappear when the sidebar unmounts or you reload. Choose Immediate to clear reminders if a timestamp is unavailable.
 
 Select a shortcut to open the original session. Pulse uses Pi’s permissions and read marks, not a separate inbox. It only lists sessions you can access under the current sidebar root, most recently active first. A session appears in at most one section.
 
