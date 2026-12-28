@@ -4,20 +4,13 @@
 
 ## Release history
 
+- [v0.2.1](https://github.com/edikabe/pi-roam-pulse/releases/tag/v0.2.1) — Apply the reading delay to direct session clicks in the Coding tree.
 - [v0.2.0](https://github.com/edikabe/pi-roam-pulse/releases/tag/v0.2.0) — Configurable reading delay for unread shortcuts.
 - v0.1.0 — Live session shortcuts, foldable groups, personal settings and English/French labels.
 
 ## In progress
 
-### v0.2.1 — Direct session clicks (release candidate)
-
-- [x] Keep loaded unread shortcuts when opening their session directly in the Coding tree. Verify both entry points with and without Tuning.
-
-### Reading delay — completed checks
-
-- [x] Add an optional delay for unread shortcuts (three continuous seconds by default, 1–30 seconds or immediate). Preserve native read marks and existing settings. Reminders belong to the current sidebar only.
-- [x] Check navigation, real tab switching, scrolling, reloads, language changes and settings persistence in Chrome with and without Tuning.
-- [x] Unit-test new answers, invalid timestamps, interrupted timers and lost access. Visibility tracking relies on Coding’s DOM attributes in Pi Roam 1.12.
+No active implementation.
 
 ## Planned investigation — waiting for your reply (version TBD)
 
