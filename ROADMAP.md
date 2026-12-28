@@ -4,9 +4,14 @@
 
 ## Release history
 
+- [v0.2.0](https://github.com/edikabe/pi-roam-pulse/releases/tag/v0.2.0) — Configurable reading delay for unread shortcuts.
 - v0.1.0 — Live session shortcuts, foldable groups, personal settings and English/French labels.
 
-## v0.2.0 — Reading delay (release candidate)
+## In progress
+
+No active implementation. The next suggested investigation is listed below.
+
+### Reading delay — completed checks
 
 - [x] Add an optional delay for unread shortcuts (three continuous seconds by default, 1–30 seconds or immediate). Preserve native read marks and existing settings. Reminders belong to the current sidebar only.
 - [x] Check navigation, real tab switching, scrolling, reloads, language changes and settings persistence in Chrome with and without Tuning.
