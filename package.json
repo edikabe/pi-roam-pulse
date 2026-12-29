@@ -1,6 +1,6 @@
 {
 	"name": "@edikabe/pulse",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"author": "Edikabe",
 	"private": true,
 	"description": "Track running sessions, unread answers and errors in the Coding sidebar.",

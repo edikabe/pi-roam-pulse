@@ -4,6 +4,7 @@
 
 ## Release history
 
+- [v0.2.2](https://github.com/edikabe/pi-roam-pulse/releases/tag/v0.2.2) — Respect Tuning’s manual unread markers and current session highlight.
 - [v0.2.1](https://github.com/edikabe/pi-roam-pulse/releases/tag/v0.2.1) — Apply the reading delay to direct session clicks in the Coding tree.
 - [v0.2.0](https://github.com/edikabe/pi-roam-pulse/releases/tag/v0.2.0) — Configurable reading delay for unread shortcuts.
 - v0.1.0 — Live session shortcuts, foldable groups, personal settings and English/French labels.

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.2] - 2026-12-29
+
+- Show sessions marked unread manually in Tuning alongside unread answers, without duplicates or changes to Pi’s read marks. Working sessions and errors keep their own sections.
+- Match the active session highlight in the conversation tree and all Pulse sections when Tuning’s highlight is enabled.
+
 ## [0.2.1] - 2026-12-28
 
 - Keep the Pulse reminder when opening a listed unread session from the Coding tree in the same tab, not just from Pulse. Native read marks remain immediate.
