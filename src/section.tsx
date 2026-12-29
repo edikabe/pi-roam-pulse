@@ -11,7 +11,7 @@ import { messages } from "./messages.ts";
 import { pulsePlugin as pulse } from "./plugin.ts";
 import { delay, groupState, showEmpty } from "./preference.ts";
 import { useReminders } from "./reminders.tsx";
-import { countLabel, type ShortcutRow, shortcut } from "./rows.ts";
+import { countLabel, type ShortcutRow, shortcut, shortcutAttributes } from "./rows.ts";
 import styles from "./section.module.css";
 
 const screen = pulse.id("sidebar");
@@ -71,7 +71,7 @@ function Group({
 				<>
 					<SideNavigation.List className={styles.items}>
 						{list.rows.map((row) => (
-							<SideNavigation.Item key={row.row} data-pulse-row={row.row}>
+							<SideNavigation.Item key={row.row} {...shortcutAttributes(row.row)}>
 								<RailRowView model={model} row={shortcut(row)} />
 							</SideNavigation.Item>
 						))}

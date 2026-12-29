@@ -270,7 +270,7 @@ return Math.abs(gap)<1 && indent>=8 && getComputedStyle(panel).borderTopWidth===
 
 const shown = (selector: string) => `document.querySelector('${selector}')?.getClientRects().length > 0`;
 const item = (id: string) => `[data-coding-item="${id}"]`;
-test("Tuning: manual unread in Pulse", { skip: BROWSER_SKIP || !process.env.PULSE_TUNING }, async () => {
+test("Tuning: marks and highlight in Pulse", { skip: BROWSER_SKIP || !process.env.PULSE_TUNING }, async () => {
 	const page = await openPage({ plugins, as: owner, viewport: DESKTOP }, ctx);
 	const b = page.browser;
 	try {
@@ -292,6 +292,7 @@ test("Tuning: manual unread in Pulse", { skip: BROWSER_SKIP || !process.env.PULS
 		await b.wait(shown("[data-tuning-tab=sidebar]"));
 		await b.click("[data-tuning-tab=sidebar]");
 		await b.wait(shown('[data-tuning-manual-unread][aria-checked="false"]'));
+		await b.click('[data-tuning-highlight="sidebar"]');
 		await b.click("[data-tuning-manual-unread]");
 		await b.wait(shown('[data-tuning-manual-unread][aria-checked="true"]'));
 		await page.open("/?app=pi.coding.app");
@@ -326,6 +327,19 @@ test("Tuning: manual unread in Pulse", { skip: BROWSER_SKIP || !process.env.PULS
 		await b.click(`${pulseRow} [data-coding-row="${first}"]`);
 		await b.wait(absent);
 		await b.wait(`!document.querySelector('${pulseRow}')`);
+		await b.wait(shown(`${item(first)} [aria-current="page"]`));
+		await action(first, "edikabe.tuning.mark-unread");
+		await b.wait(shown(pulseRow));
+		const shadow = (selector: string) =>
+			b.evaluate(
+				`getComputedStyle(document.querySelector('${selector} [data-coding-row="${first}"]').parentElement).boxShadow`,
+			);
+		const native = await shadow(item(first));
+		assert.match(String(native), /inset/);
+		assert.equal(await shadow(pulseRow), native);
+		await b.click(`[data-coding-row="${second}"]`);
+		await b.wait(shown(`[data-coding-row="${second}"][aria-current="page"]`));
+		assert.doesNotMatch(String(await shadow(pulseRow)), /inset/);
 		assert.deepEqual(b.errors, []);
 		assert.deepEqual(page.server.errors, []);
 	} finally {

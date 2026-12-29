@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { groups, railOrder } from "../src/activity.ts";
 import { labels } from "../src/messages.ts";
-import { countLabel, shortcut } from "../src/rows.ts";
+import { countLabel, shortcut, shortcutAttributes } from "../src/rows.ts";
 
 test("between Dock and Pinned; all three live queries include nested sessions only, newest first", () => {
 	assert.equal(railOrder, 6);
@@ -73,4 +73,9 @@ test("empty headings are visible by default and can be hidden without hiding act
 	assert.equal(groupState(0, true), "empty");
 	assert.equal(groupState(0, false), "hidden");
 	for (const enabled of [true, false]) assert.equal(groupState(1, enabled), "active");
+});
+
+test("Pulse rows opt into session styling without creating a second tree identity", () => {
+	const id = ids.workspace("session");
+	assert.deepEqual(shortcutAttributes(id), { "data-pulse-row": id, "data-coding-item-of": "session" });
 });
