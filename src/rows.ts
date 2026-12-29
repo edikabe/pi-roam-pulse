@@ -1,18 +1,10 @@
 import type { SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
-export function shortcut({
-	row,
-	kind,
-	parent,
-	name,
-	touchedAt,
-	attention,
-	summary,
-	marks,
-}: Pick<
+export type ShortcutRow = Pick<
 	SelectionRow<WorkspaceId>,
 	"row" | "parent" | "name" | "kind" | "marks" | "attention" | "summary" | "touchedAt"
->): RailRow {
+>;
+export function shortcut({ row, kind, parent, name, touchedAt, attention, summary, marks }: ShortcutRow): RailRow {
 	return {
 		kind: "workspace",
 		workspace: row,

@@ -267,3 +267,68 @@ return Math.abs(gap)<1 && indent>=8 && getComputedStyle(panel).borderTopWidth===
 		await page.close(ctx);
 	}
 });
+
+const shown = (selector: string) => `document.querySelector('${selector}')?.getClientRects().length > 0`;
+const item = (id: string) => `[data-coding-item="${id}"]`;
+test("Tuning: manual unread in Pulse", { skip: BROWSER_SKIP || !process.env.PULSE_TUNING }, async () => {
+	const page = await openPage({ plugins, as: owner, viewport: DESKTOP }, ctx);
+	const b = page.browser;
+	try {
+		const [first, second] = await page.server.host.root(async (host) => {
+			const things = await host.get(Things, {});
+			const workspace = await things.pi({}, host);
+			const make = async (name: string) =>
+				(
+					await makeWorkspace(
+						things,
+						SessionWorkspace,
+						{ workspace, name, input: {}, by: { kind: "person", person: page.as.person } },
+						host,
+					)
+				).workspace;
+			return [await make("One"), await make("Two")] as const;
+		}, ctx);
+		await page.open("/?app=pi.coding.app&modal=pi.chrome.me/tuning");
+		await b.wait(shown("[data-tuning-tab=sidebar]"));
+		await b.click("[data-tuning-tab=sidebar]");
+		await b.wait(shown('[data-tuning-manual-unread][aria-checked="false"]'));
+		await b.click("[data-tuning-manual-unread]");
+		await b.wait(shown('[data-tuning-manual-unread][aria-checked="true"]'));
+		await page.open("/?app=pi.coding.app");
+		await b.wait(shown(item(first)));
+		async function action(id: string, command: string) {
+			const box = await b.box(item(id));
+			await b.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x + 25, y: box.y + 12 });
+			const more = `${item(id)} [data-coding-more]`;
+			await b.settled(more);
+			await b.click(more);
+			const button = `[data-coding-action="${command}"]`;
+			await b.wait(shown(button));
+			await b.wait(shown(`${button} svg`));
+			await b.click(button);
+			// The marker can appear before Pi finishes closing the old row menu.
+			await b.wait(`!document.querySelector('[data-coding-menu]')`);
+		}
+
+		const mark = `${item(first)} [data-tuning-unread]`;
+		const absent = `!document.querySelector('${mark}')`;
+		await action(first, "edikabe.tuning.mark-unread");
+		await b.wait(shown(mark));
+		const pulseRow = `[data-pulse="unread"] [data-pulse-row="${first}"]`;
+		await b.wait(shown(pulseRow));
+		await action(first, "edikabe.tuning.clear-unread");
+		await b.wait(absent);
+		await b.wait(`!document.querySelector('${pulseRow}')`);
+		await b.click(`[data-coding-row="${second}"]`);
+		await b.wait(shown(`[data-coding-row="${second}"][aria-current="page"]`));
+		await action(first, "edikabe.tuning.mark-unread");
+		await b.wait(shown(pulseRow));
+		await b.click(`${pulseRow} [data-coding-row="${first}"]`);
+		await b.wait(absent);
+		await b.wait(`!document.querySelector('${pulseRow}')`);
+		assert.deepEqual(b.errors, []);
+		assert.deepEqual(page.server.errors, []);
+	} finally {
+		await page.close(ctx);
+	}
+});

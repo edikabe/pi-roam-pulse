@@ -6,11 +6,12 @@ import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useState } from "react";
 import type { groups } from "./activity.ts";
 import { layout, shownGroups } from "./layout.ts";
+import { useManual } from "./manual-rows.tsx";
 import { messages } from "./messages.ts";
 import { pulsePlugin as pulse } from "./plugin.ts";
 import { delay, groupState, showEmpty } from "./preference.ts";
 import { useReminders } from "./reminders.tsx";
-import { countLabel, shortcut } from "./rows.ts";
+import { countLabel, type ShortcutRow, shortcut } from "./rows.ts";
 import styles from "./section.module.css";
 
 const screen = pulse.id("sidebar");
@@ -19,19 +20,18 @@ function Section({ root, model, group }: { root: WorkspaceId; model: RailModel; 
 
 	const list = useSelection(group.selection, { workspace: root, screen });
 	const [seconds] = usePreference(delay);
-	const { items, watch } = useReminders(
-		list.kind === "ready" ? list.rows : [],
-		group.status === "unread" ? seconds : 0,
-	);
+	const reminders = useReminders(list.kind === "ready" ? list.rows : [], group.status === "unread" ? seconds : 0);
+	const { items, watch } = useManual(root, group.status === "unread", reminders.items);
 	if (list.kind === "failed") return <ErrorLine text={list.error} />;
 	if (list.kind !== "ready") return null;
 	const state = groupState(items.length, keepEmpty);
-	if (state === "hidden") return null;
+
 	// Reset a manual fold only when a new batch arrives after an empty list.
 	return (
 		<>
 			{watch}
-			<Group key={state} list={{ ...list, rows: items }} model={model} group={group} />
+			{reminders.watch}
+			{state !== "hidden" && <Group key={state} list={{ ...list, rows: items }} model={model} group={group} />}
 		</>
 	);
 }
@@ -41,7 +41,7 @@ function Group({
 	model,
 	group,
 }: {
-	list: Extract<List, { kind: "ready" }>;
+	list: Omit<Extract<List, { kind: "ready" }>, "rows"> & { rows: readonly ShortcutRow[] };
 	model: RailModel;
 	group: (typeof groups)[number];
 }) {
